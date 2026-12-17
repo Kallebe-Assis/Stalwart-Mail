@@ -1,0 +1,5 @@
+* text=auto
+# Scripts que rodam no Debian precisam de LF, senão quebram com "\r"
+*.sh text eol=lf
+# Scripts do Windows com CRLF
+*.bat text eol=crlf
