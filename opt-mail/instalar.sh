@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # === VARIÁVEIS DO PROJETO ===
-MAIL_HOST="stalwart.origemdigital.com.br"    # FQDN do servidor (webmail, MX, PTR, certificado)
+MAIL_HOST="mail.origemdigital.com.br"    # FQDN do servidor (webmail, MX, PTR, certificado)
 MAIL_DOMAIN="origemdigital.com.br"           # Domínio dos endereços de e-mail
 ACME_EMAIL="postmaster@origemdigital.com.br" # Avisos do Let's Encrypt
 ADMIN_SUBNET="45.235.84.0/22"                # Quem pode abrir SSH, Cockpit e painéis
@@ -132,6 +132,11 @@ EOF
 
 echo ">>> [4/7] Configurando hostname..."
 hostnamectl set-hostname "${MAIL_HOST}"
+# Garante que o próprio nome resolva localmente (evita "sudo: não foi possível resolver máquina")
+MAIL_IP="$(ip -4 route get 1.1.1.1 | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')"
+sed -i '/^127\.0\.1\.1\s/d' /etc/hosts
+sed -i "/\s${MAIL_HOST//./\\.}\(\s\|$\)/d" /etc/hosts
+echo "${MAIL_IP} ${MAIL_HOST} ${MAIL_HOST%%.*}" >> /etc/hosts
 
 echo ">>> [5/7] Ativando Cockpit e firewalld (SSH e Cockpit só da rede admin)..."
 systemctl enable --now firewalld cockpit.socket

@@ -18,8 +18,8 @@ O que já foi validado no Windows (sem VM):
 
 ## Antes de instalar
 
-1. **DNS:** crie o registro `A` `stalwart.origemdigital.com.br` → `45.235.87.114`.
-2. **Proxmox:** crie a VM Debian 13 (2 vCPU, 2 GB, 50 GB VirtIO SCSI com `discard=on`), hostname `stalwart`, domínio `origemdigital.com.br` e IP `45.235.87.114`.
+1. **DNS:** crie o registro `A` `mail.origemdigital.com.br` → `45.235.87.114`.
+2. **Proxmox:** crie a VM Debian 13 (2 vCPU, 2 GB, 50 GB VirtIO SCSI com `discard=on`), hostname `mail`, domínio `origemdigital.com.br` e IP `45.235.87.114`.
 3. **Borda:** confirme que as portas `25`, `80`, `443`, `465`, `587`, `993` e `8443` chegam até a VM, e que a `25` de **saída** está liberada.
 4. **Blacklists:** consulte o IP no MXToolbox (Blacklist Check) e na Spamhaus PBL.
 
@@ -40,12 +40,12 @@ docker logs stalwart 2>&1 | grep -A8 'bootstrap mode'   # senha inicial do admin
 ```
 
 Depois:
-1. Abra `https://stalwart.origemdigital.com.br:8443/admin` e conclua o assistente.
+1. Abra `https://mail.origemdigital.com.br:8443/admin` e conclua o assistente.
 2. Rode `/opt/mail/sincronizar_certificado.sh` e cadastre o certificado do tipo arquivo:
    * `/etc/stalwart/tls/fullchain.pem`
    * `/etc/stalwart/tls/privkey.pem`
 3. Crie as 5 contas, `postmaster@` e `abuse@`, e publique DKIM, SPF, DMARC e PTR (seção 6 do roteiro).
-4. Configure o SnappyMail. A senha do admin está em `/opt/mail/snappymail-data/_data_/_default_/admin_password.txt`. Use IMAP `stalwart.origemdigital.com.br:993` SSL e SMTP `:465` SSL.
+4. Configure o SnappyMail. A senha do admin está em `/opt/mail/snappymail-data/_data_/_default_/admin_password.txt`. Use IMAP `mail.origemdigital.com.br:993` SSL e SMTP `:465` SSL.
 5. Agende o cron:
    ```bash
    ( crontab -l 2>/dev/null

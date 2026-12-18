@@ -11,10 +11,10 @@ Documento técnico para implantação de um servidor de e-mail self-hosted enxut
 | Item | Valor |
 | :--- | :--- |
 | Domínio dos endereços de e-mail | `origemdigital.com.br` (ex.: `fulano@origemdigital.com.br`) |
-| Nome do servidor (FQDN, MX, PTR, certificado) | `stalwart.origemdigital.com.br` |
-| Webmail | `https://stalwart.origemdigital.com.br` |
-| Painel do Stalwart | `https://stalwart.origemdigital.com.br:8443/admin` (só da rede administrativa) |
-| Cockpit | `https://stalwart.origemdigital.com.br:9090` (só da rede administrativa) |
+| Nome do servidor (FQDN, MX, PTR, certificado) | `mail.origemdigital.com.br` |
+| Webmail | `https://mail.origemdigital.com.br` |
+| Painel do Stalwart | `https://mail.origemdigital.com.br:8443/admin` (só da rede administrativa) |
+| Cockpit | `https://mail.origemdigital.com.br:9090` (só da rede administrativa) |
 | IP público da VM | `45.235.87.114` |
 | Rede administrativa (`ADMIN_SUBNET`) | `45.235.84.0/22` |
 | Uso inicial | Somente webmail, 5 contas |
@@ -60,7 +60,7 @@ Documento técnico para implantação de um servidor de e-mail self-hosted enxut
 ### Como o certificado funciona (um só certificado para tudo)
 
 ```text
-Let's Encrypt ──► Caddy (porta 80/443) emite e renova o certificado de stalwart.origemdigital.com.br
+Let's Encrypt ──► Caddy (porta 80/443) emite e renova o certificado de mail.origemdigital.com.br
                      │
                      └─► sincronizar_certificado.sh (cron diário) copia para /opt/mail/stalwart-etc/tls/
                               │
@@ -76,7 +76,7 @@ O Stalwart **não** emite certificado próprio. As portas 80 e 443 são do Caddy
 
 * **Tipo de virtualização:** **VM dedicada (KVM)**. Não use LXC, para evitar problemas de Docker, `nesting`, rede e firewall.
 * **Sistema operacional:** **Debian 13 (Trixie)**, instalação mínima, sem interface gráfica. No instalador marque só "servidor SSH" e "utilitários padrão do sistema".
-* **Hostname no instalador:** `stalwart`, domínio `origemdigital.com.br`. O FQDN fica `stalwart.origemdigital.com.br`.
+* **Hostname no instalador:** `mail`, domínio `origemdigital.com.br`. O FQDN fica `mail.origemdigital.com.br`.
 * **Dimensionamento:**
   * **vCPU:** `2`. Com 1 vCPU funciona, mas o antispam e a indexação de busca deixam picos lentos. O custo de 2 é praticamente zero.
   * **RAM:** `2 GB`. Atende as 5 contas com folga.
@@ -114,9 +114,9 @@ O Stalwart **não** emite certificado próprio. As portas 80 e 443 são do Caddy
 
 ## 5. Telas de Configuração
 
-### A. Painel do Stalwart (WebUI) — `https://stalwart.origemdigital.com.br:8443/admin`
+### A. Painel do Stalwart (WebUI) — `https://mail.origemdigital.com.br:8443/admin`
 * **Primeiro acesso (assistente de instalação):** na primeira subida, o Stalwart entra em *bootstrap mode*. Ele cria um usuário `admin` temporário e mostra a senha **uma única vez** nos logs (ver seção 8, passo 6). No assistente, informe:
-  * hostname `stalwart.origemdigital.com.br`;
+  * hostname `mail.origemdigital.com.br`;
   * domínio `origemdigital.com.br`;
   * armazenamento padrão (embutido, RocksDB).
 * **Domínios e DNS:** o Stalwart gera a chave **DKIM** e mostra os registros DNS recomendados para copiar no seu DNS (seção 6).
@@ -132,21 +132,21 @@ O Stalwart **não** emite certificado próprio. As portas 80 e 443 são do Caddy
 
   Os arquivos são mantidos pelo `sincronizar_certificado.sh`. **Não** ative o ACME do próprio Stalwart.
 
-### B. Cockpit — `https://stalwart.origemdigital.com.br:9090`
+### B. Cockpit — `https://mail.origemdigital.com.br:9090`
 * **Dashboard:** CPU, RAM, disco e rede em tempo real.
 * **Firewall (`firewalld`):** inspeção e edição das regras das portas `22` e `9090`. As portas do Docker não aparecem aqui (ver seção 4).
 * **Armazenamento, serviços, logs e terminal web.**
 * **Rede:** a tela de rede só edita interfaces gerenciadas pelo **NetworkManager**. O Debian mínimo configura a rede pelo `/etc/network/interfaces`, e o Cockpit mostra essas interfaces como "não gerenciadas". Para editar IP e rotas pelo Cockpit, migre a interface para o NetworkManager **usando o console do Proxmox**, nunca por SSH: um erro derruba o acesso remoto.
 
-### C. Webmail (SnappyMail) — `https://stalwart.origemdigital.com.br`
+### C. Webmail (SnappyMail) — `https://mail.origemdigital.com.br`
 * Interface leve e responsiva (desktop e celular): leitura, resposta, pastas, busca e anexos. Aceita várias contas no mesmo login.
-* **Painel admin do SnappyMail:** `https://stalwart.origemdigital.com.br/?admin`. Só abre da rede admin; o Caddy devolve `403` para o resto. A senha inicial fica em:
+* **Painel admin do SnappyMail:** `https://mail.origemdigital.com.br/?admin`. Só abre da rede admin; o Caddy devolve `403` para o resto. A senha inicial fica em:
   ```bash
   cat /opt/mail/snappymail-data/_data_/_default_/admin_password.txt
   ```
   Troque essa senha no primeiro acesso. Depois, em **Domains**, adicione `origemdigital.com.br` com:
-  * **IMAP:** `stalwart.origemdigital.com.br`, porta `993`, **SSL/TLS**
-  * **SMTP:** `stalwart.origemdigital.com.br`, porta `465`, **SSL/TLS**, com autenticação ligada
+  * **IMAP:** `mail.origemdigital.com.br`, porta `993`, **SSL/TLS**
+  * **SMTP:** `mail.origemdigital.com.br`, porta `465`, **SSL/TLS**, com autenticação ligada
   * **Sieve:** desligado por enquanto
 
   Dentro do Docker, esse nome aponta direto para o container do Stalwart (alias de rede no `docker-compose.yml`). A conexão não sai para a internet, e o certificado bate com o nome.
@@ -160,11 +160,11 @@ Configure no DNS autoritativo de `origemdigital.com.br` **antes** de rodar o `in
 
 | Tipo | Nome | Valor | Obs. |
 | :--- | :--- | :--- | :--- |
-| `A` | `stalwart.origemdigital.com.br` | `45.235.87.114` | Servidor de e-mail e webmail |
-| `MX` | `origemdigital.com.br` | `stalwart.origemdigital.com.br` | Prioridade `10` |
-| `PTR` | `114.87.235.45.in-addr.arpa` | `stalwart.origemdigital.com.br` | **DNS reverso**, na zona reversa do seu bloco |
+| `A` | `mail.origemdigital.com.br` | `45.235.87.114` | Servidor de e-mail e webmail |
+| `MX` | `origemdigital.com.br` | `mail.origemdigital.com.br` | Prioridade `10` |
+| `PTR` | `114.87.235.45.in-addr.arpa` | `mail.origemdigital.com.br` | **DNS reverso**, na zona reversa do seu bloco |
 | `TXT` | `origemdigital.com.br` | `v=spf1 mx -all` | SPF do domínio |
-| `TXT` | `stalwart.origemdigital.com.br` | `v=spf1 a -all` | SPF do nome do servidor (usado no HELO) |
+| `TXT` | `mail.origemdigital.com.br` | `v=spf1 a -all` | SPF do nome do servidor (usado no HELO) |
 | `TXT` | `<seletor>._domainkey.origemdigital.com.br` | `v=DKIM1; k=...; p=...` | Copiar do painel do Stalwart. Ele pode gerar mais de um seletor (RSA e Ed25519): publique todos. |
 | `TXT` | `_dmarc.origemdigital.com.br` | `v=DMARC1; p=none; rua=mailto:postmaster@origemdigital.com.br` | Comece em `p=none`. Depois de 2 a 4 semanas sem falhas nos relatórios, passe para `p=quarantine`. |
 | `TXT` | `_smtp._tls.origemdigital.com.br` | `v=TLSRPTv1; rua=mailto:postmaster@origemdigital.com.br` | Opcional: relatórios de falha de TLS |
@@ -202,9 +202,9 @@ Configure no DNS autoritativo de `origemdigital.com.br` **antes** de rodar o `in
 
 ## 8. Instalação Passo a Passo
 
-1. **DNS:** crie pelo menos o registro `A` de `stalwart.origemdigital.com.br` apontando para `45.235.87.114`, e confira:
+1. **DNS:** crie pelo menos o registro `A` de `mail.origemdigital.com.br` apontando para `45.235.87.114`, e confira:
    ```bash
-   dig +short stalwart.origemdigital.com.br
+   dig +short mail.origemdigital.com.br
    ```
 2. **VM:** suba a VM **Debian 13** no Proxmox (2 vCPU, 2 GB, 50 GB) com o IP `45.235.87.114`. Confira se as portas 25 e 80 estão liberadas na borda.
 3. **Arquivos:** crie `/opt/mail` e salve os scripts da seção 9.
@@ -219,7 +219,7 @@ Configure no DNS autoritativo de `origemdigital.com.br` **antes** de rodar o `in
    ```bash
    docker logs stalwart 2>&1 | grep -A8 'bootstrap mode'
    ```
-7. **Assistente do Stalwart:** acesse `https://stalwart.origemdigital.com.br:8443/admin` e conclua o assistente (seção 5.A).
+7. **Assistente do Stalwart:** acesse `https://mail.origemdigital.com.br:8443/admin` e conclua o assistente (seção 5.A).
 8. **Certificado:** rode `/opt/mail/sincronizar_certificado.sh` e cadastre o certificado do tipo arquivo no painel (seção 5.A).
 9. **Configuração inicial:**
    * crie as contas e aliases;
@@ -237,7 +237,7 @@ Configure no DNS autoritativo de `origemdigital.com.br` **antes** de rodar o `in
 set -euo pipefail
 
 # === VARIÁVEIS DO PROJETO ===
-MAIL_HOST="stalwart.origemdigital.com.br"    # FQDN do servidor (webmail, MX, PTR, certificado)
+MAIL_HOST="mail.origemdigital.com.br"    # FQDN do servidor (webmail, MX, PTR, certificado)
 MAIL_DOMAIN="origemdigital.com.br"           # Domínio dos endereços de e-mail
 ACME_EMAIL="postmaster@origemdigital.com.br" # Avisos do Let's Encrypt
 ADMIN_SUBNET="45.235.84.0/22"                # Quem pode abrir SSH, Cockpit e painéis
@@ -554,7 +554,7 @@ fi
 
 **Rede e DNS**
 - [ ] VM com IP `45.235.87.114` exclusivo (fora do CGNAT).
-- [ ] **PTR** de `45.235.87.114` resolvendo para `stalwart.origemdigital.com.br`. Teste com `dig -x 45.235.87.114 +short`.
+- [ ] **PTR** de `45.235.87.114` resolvendo para `mail.origemdigital.com.br`. Teste com `dig -x 45.235.87.114 +short`.
 - [ ] IP fora de blacklists (MXToolbox Blacklist Check, Spamhaus).
 - [ ] Porta 25 de **saída** liberada na borda. Teste na VM com `nc -vz gmail-smtp-in.l.google.com 25`.
 - [ ] Portas `25`, `465`, `587`, `993`, `80` e `443` respondendo de fora da sua rede (ex.: 4G do celular).
@@ -563,7 +563,7 @@ fi
 
 **Stalwart**
 - [ ] Assistente concluído e senha do `admin` trocada.
-- [ ] Certificado de arquivo cadastrado. Teste com `openssl s_client -connect stalwart.origemdigital.com.br:993 -servername stalwart.origemdigital.com.br`: deve mostrar o certificado da Let's Encrypt.
+- [ ] Certificado de arquivo cadastrado. Teste com `openssl s_client -connect mail.origemdigital.com.br:993 -servername mail.origemdigital.com.br`: deve mostrar o certificado da Let's Encrypt.
 - [ ] As 5 contas criadas, além de `postmaster@` e `abuse@`.
 - [ ] Aliases criados (`suporte@`, `financeiro@`, `noc@` etc.).
 
@@ -591,7 +591,7 @@ Adicione no bloco `{$MAIL_HOST}` do `Caddyfile`, **antes** do `reverse_proxy sna
 
 Depois rode `docker compose restart caddy`. Para integrações de sistemas, prefira chaves de API ou senhas de aplicativo no Stalwart, com permissão mínima por integração.
 
-Para liberar celular e Outlook, as portas já estão abertas. Basta configurar o cliente com `stalwart.origemdigital.com.br` (IMAP `993` SSL e SMTP `465` SSL). Se quiser, publique também os registros de configuração automática (`autoconfig`/`autodiscover`) nessa hora.
+Para liberar celular e Outlook, as portas já estão abertas. Basta configurar o cliente com `mail.origemdigital.com.br` (IMAP `993` SSL e SMTP `465` SSL). Se quiser, publique também os registros de configuração automática (`autoconfig`/`autodiscover`) nessa hora.
 
 ---
 
@@ -604,7 +604,7 @@ Para liberar celular e Outlook, as portas já estão abertas. Basta configurar o
 | 3 | **Conflito de certificado:** o Caddy ocupa as portas 80 e 443, então o ACME do Stalwart não conseguiria validar. | O Caddy emite um certificado único e o `sincronizar_certificado.sh` repassa ao Stalwart, com recarga via HUP. |
 | 4 | **Imagem e caminhos antigos:** `stalwartlabs/mail-server:latest` e `/opt/stalwart-mail` são da série 0.x. A série 1.x usa outra imagem e outras pastas, e a documentação desaconselha a tag `latest`. | `stalwartlabs/stalwart:v1`, com `/etc/stalwart` e `/var/lib/stalwart`; `caddy:2`. |
 | 5 | **Senha inicial:** `grep password` nos logs não encontra o bloco de bootstrap da 1.x. | `grep -A8 'bootstrap mode'`. |
-| 6 | **SnappyMail com TLS quebrado:** `stalwart:993` não bate com o nome do certificado. | Alias de rede com o FQDN; o SnappyMail usa `stalwart.origemdigital.com.br`. |
+| 6 | **SnappyMail com TLS quebrado:** `stalwart:993` não bate com o nome do certificado. | Alias de rede com o FQDN; o SnappyMail usa `mail.origemdigital.com.br`. |
 | 7 | **`/?admin` do SnappyMail público.** | Bloqueado no Caddy fora da subnet admin. |
 | 8 | **UFW e firewalld instalados juntos** (conflitam). | Só firewalld. |
 | 9 | **Backup "a quente"** do banco embutido, com risco de arquivo corrompido. Além disso, o `atualizar.sh` seguia mesmo com o backup falhando. | O Stalwart para durante o `tar`; a atualização aborta se o backup falhar. |
