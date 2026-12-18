@@ -45,7 +45,7 @@ Depois:
    * `/etc/stalwart/tls/fullchain.pem`
    * `/etc/stalwart/tls/privkey.pem`
 3. Crie as 5 contas, `postmaster@` e `abuse@`, e publique DKIM, SPF, DMARC e PTR (seção 6 do roteiro).
-4. Configure o SnappyMail. A senha do admin está em `/opt/mail/snappymail-data/_data_/_default_/admin_password.txt`. Use IMAP `mail.g2telecom.com.br:993` SSL e SMTP `:465` SSL.
+4. Configure o SnappyMail. A senha do admin está em `/opt/mail/snappymail-data/_data_/_default_/admin_password.txt`. Use IMAP `mail.g2telecom.com.br:993` SSL e SMTP `:465` SSL, com "login curto" **desmarcado** (o login do usuário admin do SnappyMail é só `admin`).
 5. Agende o cron:
    ```bash
    ( crontab -l 2>/dev/null

@@ -149,6 +149,7 @@ O Stalwart **não** emite certificado próprio. As portas 80 e 443 são do Caddy
   * **IMAP:** `mail.g2telecom.com.br`, porta `993`, **SSL/TLS**
   * **SMTP:** `mail.g2telecom.com.br`, porta `465`, **SSL/TLS**, com autenticação ligada
   * **Sieve:** desligado por enquanto
+  * **"Usar login curto" (Use short login):** **desmarcado** no IMAP e no SMTP. Marcado, o webmail manda só o nome antes do `@` e o Stalwart recusa o login ("AUTHENTICATIONFAILED") quando há contas com o mesmo nome em domínios diferentes.
 
   Dentro do Docker, esse nome aponta direto para o container do Stalwart (alias de rede no `docker-compose.yml`). A conexão não sai para a internet, e o certificado bate com o nome.
 * Em **Config**, ajuste o tamanho máximo de anexo (ex.: 25 MB), compatível com o limite de mensagem do Stalwart.
