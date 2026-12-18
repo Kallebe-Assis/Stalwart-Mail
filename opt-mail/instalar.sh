@@ -88,6 +88,9 @@ services:
     container_name: stalwart
     restart: unless-stopped
     init: true
+    environment:
+      # Endereço que o navegador usa para o painel; o login (OAuth) só é aceito nesse endereço
+      - STALWART_PUBLIC_URL=https://${MAIL_HOST}:8443
     ports:
       - "25:25"
       - "465:465"
