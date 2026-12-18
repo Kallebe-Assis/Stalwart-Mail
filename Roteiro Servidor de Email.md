@@ -3,6 +3,8 @@
 Documento técnico para implantação de um servidor de e-mail self-hosted enxuto e seguro, de instalação rápida e preparado para crescimento e automações futuras.
 
 > **Revisão de 17/12/2026.** Esta versão substitui a anterior, que está salva em `Roteiro Servidor de Email (original).md`. O que mudou e por quê está resumido no **Anexo A**, no fim do documento.
+>
+> **Atualizado em 18/12/2026**, depois da instalação real. O servidor entrou em produção, enviando e recebendo do Gmail sem cair no spam. As dúvidas e os problemas encontrados durante a instalação, com as soluções, estão na **seção 12 (Dúvidas frequentes e soluções)**.
 
 ---
 
@@ -19,6 +21,8 @@ Documento técnico para implantação de um servidor de e-mail self-hosted enxut
 | Rede administrativa (`ADMIN_SUBNET`) | `45.235.84.0/22` |
 | Uso inicial | Somente webmail, 5 contas |
 | Backup externo | Preparado para Google Drive (via `rclone`), ainda desativado |
+| DNS direto e reverso | Cloudflare: zona `g2telecom.com.br` e zona reversa `87.235.45.in-addr.arpa` (seção 6) |
+| Situação | **Em produção desde 18/12/2026** |
 
 > ⚠️ **Sobre a `ADMIN_SUBNET`:** `45.235.84.0/22` é o bloco público do provedor. Se algum assinante recebe IP desse bloco (IP público fixo, links dedicados etc.), ele também consegue abrir as telas de login dos painéis. As senhas continuam protegendo, mas o ideal é restringir mais adiante, por exemplo à faixa da sua rede de gerência ou a uma VPN. Para mudar, basta trocar o valor no `.env` e rodar o passo de firewall de novo (seção 8).
 
@@ -116,20 +120,36 @@ O Stalwart **não** emite certificado próprio. As portas 80 e 443 são do Caddy
 ## 5. Telas de Configuração
 
 ### A. Painel do Stalwart (WebUI) — `https://mail.g2telecom.com.br:8443/admin`
-* **Primeiro acesso (assistente de instalação):** na primeira subida, o Stalwart entra em *bootstrap mode*. Ele cria um usuário `admin` temporário e mostra a senha **uma única vez** nos logs (ver seção 8, passo 6). No assistente, informe:
-  * hostname `mail.g2telecom.com.br`;
-  * domínio `g2telecom.com.br`;
-  * armazenamento padrão (embutido, RocksDB).
+* **Primeiro acesso (assistente de instalação):** na primeira subida, o Stalwart entra em *bootstrap mode*. Ele cria um usuário `admin` temporário e mostra a senha **uma única vez** nos logs (ver seção 8, passo 6).
+  * **Faça o assistente pelo túnel SSH**, não pela `8443` (ver 12.3):
+    ```bash
+    ssh -L 8080:127.0.0.1:8080 root@45.235.87.114
+    ```
+    Com o túnel aberto, acesse `http://localhost:8080/admin` no seu PC.
+  * Opções usadas neste servidor:
+
+    | Opção | Valor |
+    | :--- | :--- |
+    | Hostname | `mail.g2telecom.com.br` |
+    | Domínio | `g2telecom.com.br` |
+    | ACME (certificado próprio) | **desligado** (o certificado vem do Caddy) |
+    | DKIM | **ligado** |
+    | Armazenamento | padrão (RocksDB embutido) |
+    | Diretório | interno |
+    | Logs | Console, com ANSI desligado |
+    | DNS | manual (publicado à mão na Cloudflare) |
+    | Publicar MX | desligado |
 * **Domínios e DNS:** o Stalwart gera a chave **DKIM** e mostra os registros DNS recomendados para copiar no seu DNS (seção 6).
 * **Contas, aliases e grupos:**
-  * As **5 caixas**, com nome, senha e cota.
-  * As caixas obrigatórias **`postmaster@`** e **`abuse@`**, como alias para alguém da equipe.
+  * Cada pessoa é uma **Conta de usuário** (*User account*), com nome, senha e cota. **Não** use "Conta de grupo" para pessoas.
+  * Papel (*role*): **User** para a equipe. **Administrador** só para quem gerencia o servidor, porque esse papel também permite abrir a caixa de qualquer usuário (ver 12.10).
+  * **`postmaster@`** e **`abuse@`** são obrigatórios para qualquer servidor de e-mail. Aqui são **grupos** com uma ou duas pessoas responsáveis como membros. As demais contas **não** entram nesses grupos (ver 12.9).
   * Aliases como `noc@`, `financeiro@`, `suporte@` e `comercial@`, entregando na caixa desejada, além de listas de distribuição.
 * **Permissões e segurança:** bloqueio de conta, política de senha, limite de envio por hora/dia e regras de antispam.
 * **Filas e métricas:** e-mails recebidos e enviados, fila pendente, erros de entrega e logs.
-* **Certificado TLS:** cadastre um certificado do tipo **arquivo** (*File*):
-  * certificado: `/etc/stalwart/tls/fullchain.pem`
-  * chave privada: `/etc/stalwart/tls/privkey.pem`
+* **Certificado TLS:** cadastre um certificado lido de **arquivo**:
+  * certificado: tipo **"Text value read from file"**, caminho `/etc/stalwart/tls/fullchain.pem`
+  * chave privada: tipo **"Secret read from file"**, caminho `/etc/stalwart/tls/privkey.pem`
 
   Os arquivos são mantidos pelo `sincronizar_certificado.sh`. **Não** ative o ACME do próprio Stalwart.
 
@@ -145,7 +165,7 @@ O Stalwart **não** emite certificado próprio. As portas 80 e 443 são do Caddy
   ```bash
   cat /opt/mail/snappymail-data/_data_/_default_/admin_password.txt
   ```
-  Troque essa senha no primeiro acesso. Depois, em **Domains**, adicione `g2telecom.com.br` com:
+  O usuário é só **`admin`**, sem `@domínio` (ver 12.7). Troque essa senha no primeiro acesso. Depois, em **Domains**, adicione `g2telecom.com.br` com:
   * **IMAP:** `mail.g2telecom.com.br`, porta `993`, **SSL/TLS**
   * **SMTP:** `mail.g2telecom.com.br`, porta `465`, **SSL/TLS**, com autenticação ligada
   * **Sieve:** desligado por enquanto
@@ -171,6 +191,12 @@ Configure no DNS autoritativo de `g2telecom.com.br` **antes** de rodar o `instal
 | `TXT` | `_dmarc.g2telecom.com.br` | `v=DMARC1; p=none; rua=mailto:postmaster@g2telecom.com.br` | Comece em `p=none`. Depois de 2 a 4 semanas sem falhas nos relatórios, passe para `p=quarantine`. |
 | `TXT` | `_smtp._tls.g2telecom.com.br` | `v=TLSRPTv1; rua=mailto:postmaster@g2telecom.com.br` | Opcional: relatórios de falha de TLS |
 | `CAA` | `g2telecom.com.br` | `0 issue "letsencrypt.org"` | Opcional: só a Let's Encrypt pode emitir |
+
+> **Como ficou em produção (Cloudflare):**
+> * SPF do domínio: `v=spf1 ip4:45.235.87.114 ~all`. O `~all` foi escolhido no início, por ser mais tolerante; quando tudo estiver estável, dá para trocar por `-all`.
+> * Nos registros `A` do `mail`, a nuvem fica **cinza** ("somente DNS"). Com o proxy da Cloudflare (nuvem laranja), SMTP e IMAP não funcionam.
+> * **DKIM:** cole o valor **inteiro** (ver 12.6).
+> * **PTR:** fica na zona reversa `87.235.45.in-addr.arpa`, também criada na Cloudflare, com o registro `114` → `mail.g2telecom.com.br`. No Registro.br, a delegação reversa de `45.235.87.0/24` aponta para os servidores DNS que a Cloudflare indicou para essa zona (aqui, `daphne` e `jerry.ns.cloudflare.com`). Ver 12.8.
 
 > ⚠️ **SPF com `-all`:** se `g2telecom.com.br` já envia e-mail por outro serviço (formulário do site, sistema de cobrança, Google Workspace etc.), inclua esse serviço no SPF (ex.: `include:...`). Senão, esses e-mails vão ser rejeitados.
 
@@ -221,7 +247,8 @@ Configure no DNS autoritativo de `g2telecom.com.br` **antes** de rodar o `instal
    ```bash
    docker logs stalwart 2>&1 | grep -A8 'bootstrap mode'
    ```
-7. **Assistente do Stalwart:** acesse `https://mail.g2telecom.com.br:8443/admin` e conclua o assistente (seção 5.A).
+   > Se o container do Stalwart ficar reiniciando sem parar, veja 12.1 (tipo de CPU).
+7. **Assistente do Stalwart:** abra o túnel SSH, acesse `http://localhost:8080/admin` e conclua o assistente (seção 5.A e 12.3). Depois disso, o painel passa a funcionar em `https://mail.g2telecom.com.br:8443/admin`.
 8. **Certificado:** rode `/opt/mail/sincronizar_certificado.sh` e cadastre o certificado do tipo arquivo no painel (seção 5.A).
 9. **Configuração inicial:**
    * crie as contas e aliases;
@@ -236,6 +263,8 @@ Configure no DNS autoritativo de `g2telecom.com.br` **antes** de rodar o `instal
 ### 9.1 `instalar.sh`
 ```bash
 #!/usr/bin/env bash
+# Instalação inicial do servidor de e-mail (Stalwart + SnappyMail + Caddy + Cockpit)
+# Uso: sudo /opt/mail/instalar.sh
 set -euo pipefail
 
 # === VARIÁVEIS DO PROJETO ===
@@ -249,9 +278,19 @@ MAIL_DIR="/opt/mail"
 
 if [ "$(id -u)" -ne 0 ]; then echo "Rode como root (sudo)."; exit 1; fi
 
+if [ "$(dirname "$(readlink -f "$0")")" != "${MAIL_DIR}" ]; then
+  echo "AVISO: os scripts devem ficar em ${MAIL_DIR}. Copie a pasta para lá antes de instalar."
+  exit 1
+fi
+
+echo "Este script vai remover SSH e Cockpit da zona pública do firewall e liberar"
+echo "apenas a rede ${ADMIN_SUBNET}. Conexão SSH atual: ${SSH_CLIENT:-console local}"
+read -rp "Você está conectado a partir dessa rede (ou pelo console do Proxmox)? (s/N): " OK
+[[ "${OK}" =~ ^[sS]$ ]] || { echo "Cancelado."; exit 0; }
+
 echo ">>> [1/7] Atualizando sistema e instalando pacotes base..."
 apt update && apt upgrade -y
-apt install -y curl ca-certificates gnupg tar rclone dnsutils \
+apt install -y curl ca-certificates gnupg tar rclone dnsutils netcat-openbsd \
                firewalld cockpit cockpit-storaged
 
 echo ">>> [2/7] Instalando Docker e Docker Compose..."
@@ -263,6 +302,8 @@ systemctl enable --now docker
 echo ">>> [3/7] Criando estrutura em ${MAIL_DIR}..."
 mkdir -p "${MAIL_DIR}"/{stalwart-etc/tls,stalwart-data,snappymail-data,caddy-data,caddy-config}
 cd "${MAIL_DIR}"
+# A imagem do Stalwart roda como usuário "stalwart" (uid/gid 2000), não root
+chown -R 2000:2000 stalwart-etc stalwart-data
 
 cat > .env <<EOF
 MAIL_HOST=${MAIL_HOST}
@@ -311,6 +352,9 @@ services:
     container_name: stalwart
     restart: unless-stopped
     init: true
+    environment:
+      # Endereço que o navegador usa para o painel; o login (OAuth) só é aceito nesse endereço
+      - STALWART_PUBLIC_URL=https://${MAIL_HOST}:8443
     ports:
       - "25:25"
       - "465:465"
@@ -357,6 +401,11 @@ EOF
 
 echo ">>> [4/7] Configurando hostname..."
 hostnamectl set-hostname "${MAIL_HOST}"
+# Garante que o próprio nome resolva localmente (evita "sudo: não foi possível resolver máquina")
+MAIL_IP="$(ip -4 route get 1.1.1.1 | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')"
+sed -i '/^127\.0\.1\.1\s/d' /etc/hosts
+sed -i "/\s${MAIL_HOST//./\\.}\(\s\|$\)/d" /etc/hosts
+echo "${MAIL_IP} ${MAIL_HOST} ${MAIL_HOST%%.*}" >> /etc/hosts
 
 echo ">>> [5/7] Ativando Cockpit e firewalld (SSH e Cockpit só da rede admin)..."
 systemctl enable --now firewalld cockpit.socket
@@ -597,6 +646,128 @@ Para liberar celular e Outlook, as portas já estão abertas. Basta configurar o
 
 ---
 
+## 12. Dúvidas Frequentes e Soluções
+
+Tudo o que gerou dúvida ou deu erro na instalação real de 17 e 18/12/2026, com a causa e a solução.
+
+### 12.1 O container do Stalwart fica reiniciando sem parar
+* **Sintoma:** `docker ps` mostra o Stalwart em *Restarting*, e `docker logs stalwart` mostra *"requires an x86-64-v2 compatible CPU"*.
+* **Causa:** a VM foi criada com o tipo de CPU padrão do Proxmox (`kvm64`), que não tem as instruções exigidas pelo Stalwart 1.x.
+* **Solução:** no Proxmox, em **VM → Hardware → Processors**, mude o tipo para **`host`**. Depois **desligue e ligue** a VM (*Shutdown* + *Start*). Um simples *reboot* de dentro da VM não aplica a mudança.
+* Também confira o dono das pastas: a imagem roda com o usuário de uid/gid `2000`. O `instalar.sh` já faz isso: `chown -R 2000:2000 /opt/mail/stalwart-etc /opt/mail/stalwart-data`.
+
+### 12.2 "sudo: não foi possível resolver máquina" e `apt` sem DNS
+* **Causa:** depois de trocar o hostname, o `/etc/hosts` ficou com o nome antigo, e o `/etc/resolv.conf` sem servidor DNS válido.
+* **Solução:** o `instalar.sh` corrige o `/etc/hosts` sozinho. Se o `apt` não resolver nomes, confira se o `/etc/resolv.conf` tem um `nameserver` que funcione.
+
+### 12.3 Assistente e login no painel
+* **"Não foi possível verificar os dados de registro do aplicativo"** durante o assistente, pela `8443`:
+  * Faça o assistente pelo **túnel SSH**: `ssh -L 8080:127.0.0.1:8080 root@45.235.87.114`, e depois acesse `http://localhost:8080/admin`.
+* **"O aplicativo não está registrado neste servidor"** ao entrar pela `8443` depois do assistente:
+  * O login do painel usa OAuth e só funciona no endereço público informado ao Stalwart.
+  * O `docker-compose.yml` já define `STALWART_PUBLIC_URL=https://mail.g2telecom.com.br:8443`. Se mudar o nome do servidor, mude também aqui e rode `docker compose up -d stalwart`.
+* **Senha inicial:** muda a cada reinício até o assistente terminar. Só vale a última que aparecer em `docker logs stalwart 2>&1 | grep -A8 'bootstrap mode'`.
+* **Nunca** mostre a senha permanente do admin em prints ou mensagens. Se vazar, troque a senha ou desative a conta.
+
+### 12.4 Avisos "No TLS certificates available"
+* **Causa:** o certificado ainda não estava cadastrado no Stalwart.
+* **Solução:**
+  1. Rode o `sincronizar_certificado.sh`.
+  2. Cadastre o certificado como "Text value read from file" e a chave como "Secret read from file" (seção 5.A).
+* **Teste:**
+  ```bash
+  openssl s_client -connect mail.g2telecom.com.br:993 -servername mail.g2telecom.com.br </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -enddate
+  ```
+  Deve mostrar `CN = mail.g2telecom.com.br` e Let's Encrypt.
+
+### 12.5 Quem renova o certificado? O backup recria o Caddy?
+* **Quem renova é o Caddy**, sozinho, uns 30 dias antes de vencer.
+* O `sincronizar_certificado.sh` só **copia** para o Stalwart o que o Caddy já tem e manda o Stalwart recarregar (HUP). Ele roda todo dia pelo cron.
+* O `backup_externo.sh` para **só o Stalwart** por alguns segundos e não mexe no Caddy. Se o Caddy foi recriado, foi por algum `docker compose up`, o que não causa problema.
+* Rodar os scripts na mão **não** os agenda. Para conferir o agendamento, use `crontab -l`: devem aparecer as duas linhas (seção 9.4).
+
+### 12.6 DKIM cortado em 255 caracteres
+* **Causa:** a chave RSA é maior que 255 caracteres. No arquivo de zona, ela aparece dividida em vários pedaços entre aspas, e só o primeiro pedaço foi copiado.
+* **Solução:** na Cloudflare, cole o valor **inteiro** (`v=DKIM1; k=rsa; p=...`), juntando todos os pedaços, sem as aspas. A Cloudflare divide sozinha. O valor certo termina em `IDAQAB`.
+* **Teste** (deve dar cerca de 400 caracteres):
+  ```bash
+  dig +short TXT v1-rsa-20261218._domainkey.g2telecom.com.br | tr -d '" ' | wc -c
+  ```
+* Publique os **dois** seletores, RSA e Ed25519.
+
+### 12.7 SnappyMail
+* **Login do painel admin (`/?admin`):** o usuário é só **`admin`**, sem `@g2telecom.com.br`. A senha inicial fica em `snappymail-data/_data_/_default_/admin_password.txt`.
+* **"AUTHENTICATIONFAILED" no webmail com a senha certa:**
+  * **Causa:** a opção **"Usar login curto"** estava marcada no domínio, e o SnappyMail mandava só `kallebe` em vez de `kallebe@g2telecom.com.br`.
+  * **Solução:** desmarque a opção no IMAP e no SMTP.
+  * **Teste sem o webmail:**
+    ```bash
+    curl -v --url imaps://mail.g2telecom.com.br/ --user 'fulano@g2telecom.com.br:SENHA'
+    ```
+    Se aparecer `LOGIN OK`, o problema está no SnappyMail, não no Stalwart.
+* **Onde se criam as contas:** só no **Stalwart**. O SnappyMail não tem contas próprias; ele usa o login do Stalwart.
+
+### 12.8 DNS reverso (PTR)
+* **Quem controla o reverso:** o dono do bloco IP, pelo **Registro.br → Titularidade → Numeração → bloco `45.235.84.0/22` → Delegação reversa**.
+* **Como foi feito:**
+  1. Na Cloudflare, crie a zona `87.235.45.in-addr.arpa` e o registro `PTR` `114` → `mail.g2telecom.com.br`.
+  2. No Registro.br, delegue `45.235.87.0/24` aos dois servidores DNS que a Cloudflare indicou para essa zona.
+  3. Remova as delegações antigas que não respondiam (`ns1`/`ns2.g2telecom.com.br`, da antiga consultoria).
+* **Mexer no reverso não derruba nada:** ele só traduz IP para nome. A internet dos assinantes e os outros serviços não dependem dele.
+* **Demora:** o pedido passa por Registro.br → LACNIC → ARIN. A Cloudflare responde na hora, mas o resto da internet pode levar algumas horas. O Registro.br mostra a verificação da delegação como `ns aa` quando está correta.
+* **Teste:**
+  ```powershell
+  Resolve-DnsName 45.235.87.114 -Type PTR -Server 8.8.8.8
+  ```
+  Ou no Linux: `dig -x 45.235.87.114 +short @8.8.8.8`. Deve responder `mail.g2telecom.com.br`. Também dá para testar pelo navegador em mxtoolbox.com/ReverseLookup.aspx.
+* **Sem PTR, o Gmail recusa os e-mails** (erro `550 5.7.25`). Teste o envio só depois que o PTR aparecer no 8.8.8.8. O recebimento funciona sem PTR.
+* Se não aparecer em um dia, abra um chamado no Registro.br informando que a delegação está válida mas não aparece na ARIN.
+
+### 12.9 Os grupos `abuse@` e `postmaster@`
+* São **obrigatórios** pelas normas de e-mail: outros provedores mandam para eles avisos de spam e problemas de entrega.
+* Só precisam ter **uma ou duas pessoas responsáveis** como membros. Contas novas **não** entram nesses grupos.
+
+### 12.10 Abrir a caixa de outro usuário (como no cPanel)
+* O painel do Stalwart não tem botão para isso. O caminho é o **login de administrador em nome de outro usuário** (*impersonation*), que vem pronto no Stalwart 1.x.
+* No webmail, entre com:
+  * **E-mail:** `fulano@g2telecom.com.br%kallebe@g2telecom.com.br` (primeiro a caixa que quer abrir, depois o `%` e a sua conta de administrador)
+  * **Senha:** a **sua** senha (a de quem está entrando)
+* **Requisitos:**
+  * sua conta precisa ter o papel **Administrador**, que inclui a permissão `impersonate`;
+  * sua conta não pode ter **2FA**;
+  * use a senha da conta, não uma "senha de aplicativo";
+  * a conta de destino precisa estar ativa.
+* O canto do SnappyMail mostra o login com o `%` como foi digitado. Isso é normal.
+* **Cuidados:**
+  * Use esse acesso **só para ler**. O remetente pode sair com o endereço do `%`.
+  * Ao abrir as mensagens, elas ficam marcadas como lidas para o usuário. Apagar ou mover também muda a caixa dele de verdade.
+  * Saia (menu do usuário → **Sair**) quando terminar.
+  * Com isso, a senha do administrador abre qualquer caixa. Use uma senha forte e não a passe para ninguém.
+* **LGPD:** acessar a caixa de um funcionário é aceitável quando o e-mail é corporativo e existe uma **política interna por escrito** avisando que a empresa pode acessar.
+* Documentação: [stalw.art/docs/auth/authorization/administrator](https://stalw.art/docs/auth/authorization/administrator/).
+
+### 12.11 O nome do servidor resolve para um IP antigo no meu PC
+* **Causa:** cache de DNS do PC ou do provedor, logo depois de trocar o DNS do domínio.
+* **Solução provisória:** edite o arquivo `hosts` como administrador. No Bloco de Notas, salve como "Todos os arquivos" para não virar `.txt`. Ou use o PowerShell como administrador:
+  ```powershell
+  Add-Content "$env:windir\System32\drivers\etc\hosts" "45.235.87.114 mail.g2telecom.com.br"
+  ```
+* **Depois que o DNS propagar, retire a linha:**
+  ```powershell
+  (Get-Content "$env:windir\System32\drivers\etc\hosts") | Where-Object { $_ -notmatch 'mail\.g2telecom\.com\.br' } | Set-Content "$env:windir\System32\drivers\etc\hosts"; ipconfig /flushdns
+  ```
+
+### 12.12 Por que Debian 13 e não Debian 12, "que é mais estável"?
+O Debian 13 é a versão estável atual. O 12 saiu do suporte de segurança regular em 06/2026 e só recebe o LTS, com menos pacotes cobertos. Para um servidor novo exposto na internet, o 13 é a escolha mais segura. Este servidor foi instalado em Debian 12 e funciona, mas vale planejar a atualização.
+
+### 12.13 Como testar a entrega
+* **Receber:** mande do Gmail para uma conta do domínio.
+* **Enviar:** mande do webmail para o Gmail. Lá, abra **⋮ → Mostrar original** e confira se **SPF**, **DKIM** e **DMARC** aparecem como **PASS**.
+* **Nota geral:** use o **mail-tester.com**, com um e-mail de verdade (assunto e texto). O ideal é 9 ou 10.
+* Em servidor novo, a primeira mensagem pode cair no spam. Marque como "Não é spam".
+
+---
+
 ## Anexo A — O que mudou em relação à versão original
 
 | # | Problema na versão original | Correção |
@@ -615,13 +786,6 @@ Para liberar celular e Outlook, as portas já estão abertas. Basta configurar o
 | 12 | **`cockpit-networkmanager`** não edita a rede configurada pelo `/etc/network/interfaces`. | Removido da instalação; nota de como migrar pelo console do Proxmox. |
 | 13 | **Hostname** da VM não configurado. | `hostnamectl set-hostname` no instalador. |
 
-### Pontos a confirmar na primeira instalação
-* **Proxy do painel:** o Stalwart 1.x usa a `8080` (HTTP) para o assistente. Se, depois do assistente, o painel só responder em HTTPS dentro do container, troque no Caddyfile o `reverse_proxy stalwart:8080` por:
-  ```caddy
-  reverse_proxy https://stalwart:443 {
-  	transport http {
-  		tls_insecure_skip_verify
-  	}
-  }
-  ```
-* **Nomes das telas:** os nomes exatos dos menus do Stalwart 1.x (certificado tipo *File*, DKIM, contas) podem variar entre versões menores. Os caminhos de arquivo deste documento seguem a documentação oficial de 12/2026.
+### Confirmado na instalação real (Stalwart 1.3.1)
+* **Proxy do painel:** o `reverse_proxy stalwart:8080` funciona depois do assistente, desde que o `STALWART_PUBLIC_URL` esteja definido (ver 12.3).
+* **Nomes das telas:** os nomes dos menus deste documento são os da versão 1.3.1. Podem mudar em versões futuras.

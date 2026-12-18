@@ -40,7 +40,7 @@ docker logs stalwart 2>&1 | grep -A8 'bootstrap mode'   # senha inicial do admin
 ```
 
 Depois:
-1. Abra `https://mail.g2telecom.com.br:8443/admin` e conclua o assistente.
+1. Faça o assistente do Stalwart pelo túnel SSH: rode `ssh -L 8080:127.0.0.1:8080 root@45.235.87.114` e acesse `http://localhost:8080/admin`. Depois disso, o painel fica em `https://mail.g2telecom.com.br:8443/admin`.
 2. Rode `/opt/mail/sincronizar_certificado.sh` e cadastre o certificado do tipo arquivo:
    * `/etc/stalwart/tls/fullchain.pem`
    * `/etc/stalwart/tls/privkey.pem`
@@ -54,6 +54,8 @@ Depois:
    ) | crontab -
    ```
 6. Siga o checklist da seção 10 do roteiro.
+
+Problemas e dúvidas comuns estão na **seção 12** do roteiro: CPU `host`, login do painel, DKIM cortado, login curto do SnappyMail, PTR e acesso à caixa de outro usuário.
 
 ## Google Drive (quando quiser)
 
