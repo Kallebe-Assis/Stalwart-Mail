@@ -77,6 +77,7 @@ O Stalwart **não** emite certificado próprio. As portas 80 e 443 são do Caddy
 * **Tipo de virtualização:** **VM dedicada (KVM)**. Não use LXC, para evitar problemas de Docker, `nesting`, rede e firewall.
 * **Sistema operacional:** **Debian 13 (Trixie)**, instalação mínima, sem interface gráfica. No instalador marque só "servidor SSH" e "utilitários padrão do sistema".
 * **Hostname no instalador:** `mail-stalwart`, domínio `origemdigital.com.br`. O FQDN fica `mail-stalwart.origemdigital.com.br`.
+* **Tipo de CPU: `host`** (ou `x86-64-v2-AES` em cluster com CPUs diferentes). O Stalwart 1.x exige CPU x86-64-v2; com o tipo antigo `kvm64` ele não inicia ("requires an x86-64-v2 compatible CPU").
 * **Dimensionamento:**
   * **vCPU:** `2`. Com 1 vCPU funciona, mas o antispam e a indexação de busca deixam picos lentos. O custo de 2 é praticamente zero.
   * **RAM:** `2 GB`. Atende as 5 contas com folga.
@@ -206,7 +207,7 @@ Configure no DNS autoritativo de `origemdigital.com.br` **antes** de rodar o `in
    ```bash
    dig +short mail-stalwart.origemdigital.com.br
    ```
-2. **VM:** suba a VM **Debian 13** no Proxmox (2 vCPU, 2 GB, 50 GB) com o IP `45.235.87.114`. Confira se as portas 25 e 80 estão liberadas na borda.
+2. **VM:** suba a VM **Debian 13** no Proxmox (2 vCPU com tipo de CPU `host`, 2 GB, 50 GB) com o IP `45.235.87.114`. Confira se as portas 25 e 80 estão liberadas na borda.
 3. **Arquivos:** crie `/opt/mail` e salve os scripts da seção 9.
 4. **Variáveis:** revise as variáveis no topo do `instalar.sh` (já preenchidas com os dados deste projeto).
 5. **Execute:**

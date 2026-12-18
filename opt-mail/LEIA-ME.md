@@ -19,7 +19,7 @@ O que já foi validado no Windows (sem VM):
 ## Antes de instalar
 
 1. **DNS:** crie o registro `A` `mail-stalwart.origemdigital.com.br` → `45.235.87.114`.
-2. **Proxmox:** crie a VM Debian 13 (2 vCPU, 2 GB, 50 GB VirtIO SCSI com `discard=on`), hostname `mail-stalwart`, domínio `origemdigital.com.br` e IP `45.235.87.114`.
+2. **Proxmox:** crie a VM Debian 13 (2 vCPU com tipo de CPU `host`, 2 GB, 50 GB VirtIO SCSI com `discard=on`), hostname `mail-stalwart`, domínio `origemdigital.com.br` e IP `45.235.87.114`.
 3. **Borda:** confirme que as portas `25`, `80`, `443`, `465`, `587`, `993` e `8443` chegam até a VM, e que a `25` de **saída** está liberada.
 4. **Blacklists:** consulte o IP no MXToolbox (Blacklist Check) e na Spamhaus PBL.
 

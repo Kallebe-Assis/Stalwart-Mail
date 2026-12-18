@@ -38,6 +38,8 @@ systemctl enable --now docker
 echo ">>> [3/7] Criando estrutura em ${MAIL_DIR}..."
 mkdir -p "${MAIL_DIR}"/{stalwart-etc/tls,stalwart-data,snappymail-data,caddy-data,caddy-config}
 cd "${MAIL_DIR}"
+# A imagem do Stalwart roda como usuário "stalwart" (uid/gid 2000), não root
+chown -R 2000:2000 stalwart-etc stalwart-data
 
 cat > .env <<EOF
 MAIL_HOST=${MAIL_HOST}
