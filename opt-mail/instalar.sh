@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # === VARIÁVEIS DO PROJETO ===
-MAIL_HOST="mail.origemdigital.com.br"    # FQDN do servidor (webmail, MX, PTR, certificado)
+MAIL_HOST="mail-stalwart.origemdigital.com.br"    # FQDN do servidor (webmail, MX, PTR, certificado)
 MAIL_DOMAIN="origemdigital.com.br"           # Domínio dos endereços de e-mail
 ACME_EMAIL="postmaster@origemdigital.com.br" # Avisos do Let's Encrypt
 ADMIN_SUBNET="45.235.84.0/22"                # Quem pode abrir SSH, Cockpit e painéis
