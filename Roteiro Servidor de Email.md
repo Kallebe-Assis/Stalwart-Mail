@@ -1,4 +1,4 @@
-# Arquitetura e Implantação: Servidor de E-mail Corporativo — Origem Digital
+# Arquitetura e Implantação: Servidor de E-mail Corporativo — G2 Telecom
 
 Documento técnico para implantação de um servidor de e-mail self-hosted enxuto e seguro, de instalação rápida e preparado para crescimento e automações futuras.
 
@@ -10,11 +10,11 @@ Documento técnico para implantação de um servidor de e-mail self-hosted enxut
 
 | Item | Valor |
 | :--- | :--- |
-| Domínio dos endereços de e-mail | `origemdigital.com.br` (ex.: `fulano@origemdigital.com.br`) |
-| Nome do servidor (FQDN, MX, PTR, certificado) | `mail-stalwart.origemdigital.com.br` |
-| Webmail | `https://mail-stalwart.origemdigital.com.br` |
-| Painel do Stalwart | `https://mail-stalwart.origemdigital.com.br:8443/admin` (só da rede administrativa) |
-| Cockpit | `https://mail-stalwart.origemdigital.com.br:9090` (só da rede administrativa) |
+| Domínio dos endereços de e-mail | `g2telecom.com.br` (ex.: `fulano@g2telecom.com.br`) |
+| Nome do servidor (FQDN, MX, PTR, certificado) | `mail.g2telecom.com.br` |
+| Webmail | `https://mail.g2telecom.com.br` |
+| Painel do Stalwart | `https://mail.g2telecom.com.br:8443/admin` (só da rede administrativa) |
+| Cockpit | `https://mail.g2telecom.com.br:9090` (só da rede administrativa) |
 | IP público da VM | `45.235.87.114` |
 | Rede administrativa (`ADMIN_SUBNET`) | `45.235.84.0/22` |
 | Uso inicial | Somente webmail, 5 contas |
@@ -60,7 +60,7 @@ Documento técnico para implantação de um servidor de e-mail self-hosted enxut
 ### Como o certificado funciona (um só certificado para tudo)
 
 ```text
-Let's Encrypt ──► Caddy (porta 80/443) emite e renova o certificado de mail-stalwart.origemdigital.com.br
+Let's Encrypt ──► Caddy (porta 80/443) emite e renova o certificado de mail.g2telecom.com.br
                      │
                      └─► sincronizar_certificado.sh (cron diário) copia para /opt/mail/stalwart-etc/tls/
                               │
@@ -76,7 +76,7 @@ O Stalwart **não** emite certificado próprio. As portas 80 e 443 são do Caddy
 
 * **Tipo de virtualização:** **VM dedicada (KVM)**. Não use LXC, para evitar problemas de Docker, `nesting`, rede e firewall.
 * **Sistema operacional:** **Debian 13 (Trixie)**, instalação mínima, sem interface gráfica. No instalador marque só "servidor SSH" e "utilitários padrão do sistema".
-* **Hostname no instalador:** `mail-stalwart`, domínio `origemdigital.com.br`. O FQDN fica `mail-stalwart.origemdigital.com.br`.
+* **Hostname no instalador:** `mail`, domínio `g2telecom.com.br`. O FQDN fica `mail.g2telecom.com.br`.
 * **Tipo de CPU: `host`** (ou `x86-64-v2-AES` em cluster com CPUs diferentes). O Stalwart 1.x exige CPU x86-64-v2; com o tipo antigo `kvm64` ele não inicia ("requires an x86-64-v2 compatible CPU").
 * **Dimensionamento:**
   * **vCPU:** `2`. Com 1 vCPU funciona, mas o antispam e a indexação de busca deixam picos lentos. O custo de 2 é praticamente zero.
@@ -115,10 +115,10 @@ O Stalwart **não** emite certificado próprio. As portas 80 e 443 são do Caddy
 
 ## 5. Telas de Configuração
 
-### A. Painel do Stalwart (WebUI) — `https://mail-stalwart.origemdigital.com.br:8443/admin`
+### A. Painel do Stalwart (WebUI) — `https://mail.g2telecom.com.br:8443/admin`
 * **Primeiro acesso (assistente de instalação):** na primeira subida, o Stalwart entra em *bootstrap mode*. Ele cria um usuário `admin` temporário e mostra a senha **uma única vez** nos logs (ver seção 8, passo 6). No assistente, informe:
-  * hostname `mail-stalwart.origemdigital.com.br`;
-  * domínio `origemdigital.com.br`;
+  * hostname `mail.g2telecom.com.br`;
+  * domínio `g2telecom.com.br`;
   * armazenamento padrão (embutido, RocksDB).
 * **Domínios e DNS:** o Stalwart gera a chave **DKIM** e mostra os registros DNS recomendados para copiar no seu DNS (seção 6).
 * **Contas, aliases e grupos:**
@@ -133,21 +133,21 @@ O Stalwart **não** emite certificado próprio. As portas 80 e 443 são do Caddy
 
   Os arquivos são mantidos pelo `sincronizar_certificado.sh`. **Não** ative o ACME do próprio Stalwart.
 
-### B. Cockpit — `https://mail-stalwart.origemdigital.com.br:9090`
+### B. Cockpit — `https://mail.g2telecom.com.br:9090`
 * **Dashboard:** CPU, RAM, disco e rede em tempo real.
 * **Firewall (`firewalld`):** inspeção e edição das regras das portas `22` e `9090`. As portas do Docker não aparecem aqui (ver seção 4).
 * **Armazenamento, serviços, logs e terminal web.**
 * **Rede:** a tela de rede só edita interfaces gerenciadas pelo **NetworkManager**. O Debian mínimo configura a rede pelo `/etc/network/interfaces`, e o Cockpit mostra essas interfaces como "não gerenciadas". Para editar IP e rotas pelo Cockpit, migre a interface para o NetworkManager **usando o console do Proxmox**, nunca por SSH: um erro derruba o acesso remoto.
 
-### C. Webmail (SnappyMail) — `https://mail-stalwart.origemdigital.com.br`
+### C. Webmail (SnappyMail) — `https://mail.g2telecom.com.br`
 * Interface leve e responsiva (desktop e celular): leitura, resposta, pastas, busca e anexos. Aceita várias contas no mesmo login.
-* **Painel admin do SnappyMail:** `https://mail-stalwart.origemdigital.com.br/?admin`. Só abre da rede admin; o Caddy devolve `403` para o resto. A senha inicial fica em:
+* **Painel admin do SnappyMail:** `https://mail.g2telecom.com.br/?admin`. Só abre da rede admin; o Caddy devolve `403` para o resto. A senha inicial fica em:
   ```bash
   cat /opt/mail/snappymail-data/_data_/_default_/admin_password.txt
   ```
-  Troque essa senha no primeiro acesso. Depois, em **Domains**, adicione `origemdigital.com.br` com:
-  * **IMAP:** `mail-stalwart.origemdigital.com.br`, porta `993`, **SSL/TLS**
-  * **SMTP:** `mail-stalwart.origemdigital.com.br`, porta `465`, **SSL/TLS**, com autenticação ligada
+  Troque essa senha no primeiro acesso. Depois, em **Domains**, adicione `g2telecom.com.br` com:
+  * **IMAP:** `mail.g2telecom.com.br`, porta `993`, **SSL/TLS**
+  * **SMTP:** `mail.g2telecom.com.br`, porta `465`, **SSL/TLS**, com autenticação ligada
   * **Sieve:** desligado por enquanto
 
   Dentro do Docker, esse nome aponta direto para o container do Stalwart (alias de rede no `docker-compose.yml`). A conexão não sai para a internet, e o certificado bate com o nome.
@@ -157,25 +157,25 @@ O Stalwart **não** emite certificado próprio. As portas 80 e 443 são do Caddy
 
 ## 6. Registros de DNS (Entregabilidade)
 
-Configure no DNS autoritativo de `origemdigital.com.br` **antes** de rodar o `instalar.sh`. O Caddy precisa do registro `A` para emitir o certificado.
+Configure no DNS autoritativo de `g2telecom.com.br` **antes** de rodar o `instalar.sh`. O Caddy precisa do registro `A` para emitir o certificado.
 
 | Tipo | Nome | Valor | Obs. |
 | :--- | :--- | :--- | :--- |
-| `A` | `mail-stalwart.origemdigital.com.br` | `45.235.87.114` | Servidor de e-mail e webmail |
-| `MX` | `origemdigital.com.br` | `mail-stalwart.origemdigital.com.br` | Prioridade `10` |
-| `PTR` | `114.87.235.45.in-addr.arpa` | `mail-stalwart.origemdigital.com.br` | **DNS reverso**, na zona reversa do seu bloco |
-| `TXT` | `origemdigital.com.br` | `v=spf1 mx -all` | SPF do domínio |
-| `TXT` | `mail-stalwart.origemdigital.com.br` | `v=spf1 a -all` | SPF do nome do servidor (usado no HELO) |
-| `TXT` | `<seletor>._domainkey.origemdigital.com.br` | `v=DKIM1; k=...; p=...` | Copiar do painel do Stalwart. Ele pode gerar mais de um seletor (RSA e Ed25519): publique todos. |
-| `TXT` | `_dmarc.origemdigital.com.br` | `v=DMARC1; p=none; rua=mailto:postmaster@origemdigital.com.br` | Comece em `p=none`. Depois de 2 a 4 semanas sem falhas nos relatórios, passe para `p=quarantine`. |
-| `TXT` | `_smtp._tls.origemdigital.com.br` | `v=TLSRPTv1; rua=mailto:postmaster@origemdigital.com.br` | Opcional: relatórios de falha de TLS |
-| `CAA` | `origemdigital.com.br` | `0 issue "letsencrypt.org"` | Opcional: só a Let's Encrypt pode emitir |
+| `A` | `mail.g2telecom.com.br` | `45.235.87.114` | Servidor de e-mail e webmail |
+| `MX` | `g2telecom.com.br` | `mail.g2telecom.com.br` | Prioridade `10` |
+| `PTR` | `114.87.235.45.in-addr.arpa` | `mail.g2telecom.com.br` | **DNS reverso**, na zona reversa do seu bloco |
+| `TXT` | `g2telecom.com.br` | `v=spf1 mx -all` | SPF do domínio |
+| `TXT` | `mail.g2telecom.com.br` | `v=spf1 a -all` | SPF do nome do servidor (usado no HELO) |
+| `TXT` | `<seletor>._domainkey.g2telecom.com.br` | `v=DKIM1; k=...; p=...` | Copiar do painel do Stalwart. Ele pode gerar mais de um seletor (RSA e Ed25519): publique todos. |
+| `TXT` | `_dmarc.g2telecom.com.br` | `v=DMARC1; p=none; rua=mailto:postmaster@g2telecom.com.br` | Comece em `p=none`. Depois de 2 a 4 semanas sem falhas nos relatórios, passe para `p=quarantine`. |
+| `TXT` | `_smtp._tls.g2telecom.com.br` | `v=TLSRPTv1; rua=mailto:postmaster@g2telecom.com.br` | Opcional: relatórios de falha de TLS |
+| `CAA` | `g2telecom.com.br` | `0 issue "letsencrypt.org"` | Opcional: só a Let's Encrypt pode emitir |
 
-> ⚠️ **SPF com `-all`:** se `origemdigital.com.br` já envia e-mail por outro serviço (formulário do site, sistema de cobrança, Google Workspace etc.), inclua esse serviço no SPF (ex.: `include:...`). Senão, esses e-mails vão ser rejeitados.
+> ⚠️ **SPF com `-all`:** se `g2telecom.com.br` já envia e-mail por outro serviço (formulário do site, sistema de cobrança, Google Workspace etc.), inclua esse serviço no SPF (ex.: `include:...`). Senão, esses e-mails vão ser rejeitados.
 
-> ⚠️ **MX:** se `origemdigital.com.br` já recebe e-mail em outro lugar hoje, a troca do MX desvia todo o recebimento para cá. Crie as contas no Stalwart **antes** de trocar o MX.
+> ⚠️ **MX:** se `g2telecom.com.br` já recebe e-mail em outro lugar hoje, a troca do MX desvia todo o recebimento para cá. Crie as contas no Stalwart **antes** de trocar o MX.
 
-> **Envios em massa no futuro (faturas, avisos para os 3.000 assinantes):** use um **subdomínio separado** (ex.: `avisos.origemdigital.com.br`) e, de preferência, um **relay externo** (Amazon SES, Brevo, Mailgun). Assim, marcações de spam não sujam a reputação do IP e do domínio dos e-mails da equipe.
+> **Envios em massa no futuro (faturas, avisos para os 3.000 assinantes):** use um **subdomínio separado** (ex.: `avisos.g2telecom.com.br`) e, de preferência, um **relay externo** (Amazon SES, Brevo, Mailgun). Assim, marcações de spam não sujam a reputação do IP e do domínio dos e-mails da equipe.
 
 ---
 
@@ -203,9 +203,9 @@ Configure no DNS autoritativo de `origemdigital.com.br` **antes** de rodar o `in
 
 ## 8. Instalação Passo a Passo
 
-1. **DNS:** crie pelo menos o registro `A` de `mail-stalwart.origemdigital.com.br` apontando para `45.235.87.114`, e confira:
+1. **DNS:** crie pelo menos o registro `A` de `mail.g2telecom.com.br` apontando para `45.235.87.114`, e confira:
    ```bash
-   dig +short mail-stalwart.origemdigital.com.br
+   dig +short mail.g2telecom.com.br
    ```
 2. **VM:** suba a VM **Debian 13** no Proxmox (2 vCPU com tipo de CPU `host`, 2 GB, 50 GB) com o IP `45.235.87.114`. Confira se as portas 25 e 80 estão liberadas na borda.
 3. **Arquivos:** crie `/opt/mail` e salve os scripts da seção 9.
@@ -220,7 +220,7 @@ Configure no DNS autoritativo de `origemdigital.com.br` **antes** de rodar o `in
    ```bash
    docker logs stalwart 2>&1 | grep -A8 'bootstrap mode'
    ```
-7. **Assistente do Stalwart:** acesse `https://mail-stalwart.origemdigital.com.br:8443/admin` e conclua o assistente (seção 5.A).
+7. **Assistente do Stalwart:** acesse `https://mail.g2telecom.com.br:8443/admin` e conclua o assistente (seção 5.A).
 8. **Certificado:** rode `/opt/mail/sincronizar_certificado.sh` e cadastre o certificado do tipo arquivo no painel (seção 5.A).
 9. **Configuração inicial:**
    * crie as contas e aliases;
@@ -238,9 +238,9 @@ Configure no DNS autoritativo de `origemdigital.com.br` **antes** de rodar o `in
 set -euo pipefail
 
 # === VARIÁVEIS DO PROJETO ===
-MAIL_HOST="mail-stalwart.origemdigital.com.br"    # FQDN do servidor (webmail, MX, PTR, certificado)
-MAIL_DOMAIN="origemdigital.com.br"           # Domínio dos endereços de e-mail
-ACME_EMAIL="postmaster@origemdigital.com.br" # Avisos do Let's Encrypt
+MAIL_HOST="mail.g2telecom.com.br"    # FQDN do servidor (webmail, MX, PTR, certificado)
+MAIL_DOMAIN="g2telecom.com.br"           # Domínio dos endereços de e-mail
+ACME_EMAIL="postmaster@g2telecom.com.br" # Avisos do Let's Encrypt
 ADMIN_SUBNET="45.235.84.0/22"                # Quem pode abrir SSH, Cockpit e painéis
 STALWART_TAG="v1"                            # Tag recomendada pela Stalwart; para fixar, use a versão exata (ex.: v1.3.1) conferida no Docker Hub
 MAIL_DIR="/opt/mail"
@@ -555,7 +555,7 @@ fi
 
 **Rede e DNS**
 - [ ] VM com IP `45.235.87.114` exclusivo (fora do CGNAT).
-- [ ] **PTR** de `45.235.87.114` resolvendo para `mail-stalwart.origemdigital.com.br`. Teste com `dig -x 45.235.87.114 +short`.
+- [ ] **PTR** de `45.235.87.114` resolvendo para `mail.g2telecom.com.br`. Teste com `dig -x 45.235.87.114 +short`.
 - [ ] IP fora de blacklists (MXToolbox Blacklist Check, Spamhaus).
 - [ ] Porta 25 de **saída** liberada na borda. Teste na VM com `nc -vz gmail-smtp-in.l.google.com 25`.
 - [ ] Portas `25`, `465`, `587`, `993`, `80` e `443` respondendo de fora da sua rede (ex.: 4G do celular).
@@ -564,7 +564,7 @@ fi
 
 **Stalwart**
 - [ ] Assistente concluído e senha do `admin` trocada.
-- [ ] Certificado de arquivo cadastrado. Teste com `openssl s_client -connect mail-stalwart.origemdigital.com.br:993 -servername mail-stalwart.origemdigital.com.br`: deve mostrar o certificado da Let's Encrypt.
+- [ ] Certificado de arquivo cadastrado. Teste com `openssl s_client -connect mail.g2telecom.com.br:993 -servername mail.g2telecom.com.br`: deve mostrar o certificado da Let's Encrypt.
 - [ ] As 5 contas criadas, além de `postmaster@` e `abuse@`.
 - [ ] Aliases criados (`suporte@`, `financeiro@`, `noc@` etc.).
 
@@ -592,7 +592,7 @@ Adicione no bloco `{$MAIL_HOST}` do `Caddyfile`, **antes** do `reverse_proxy sna
 
 Depois rode `docker compose restart caddy`. Para integrações de sistemas, prefira chaves de API ou senhas de aplicativo no Stalwart, com permissão mínima por integração.
 
-Para liberar celular e Outlook, as portas já estão abertas. Basta configurar o cliente com `mail-stalwart.origemdigital.com.br` (IMAP `993` SSL e SMTP `465` SSL). Se quiser, publique também os registros de configuração automática (`autoconfig`/`autodiscover`) nessa hora.
+Para liberar celular e Outlook, as portas já estão abertas. Basta configurar o cliente com `mail.g2telecom.com.br` (IMAP `993` SSL e SMTP `465` SSL). Se quiser, publique também os registros de configuração automática (`autoconfig`/`autodiscover`) nessa hora.
 
 ---
 
@@ -605,7 +605,7 @@ Para liberar celular e Outlook, as portas já estão abertas. Basta configurar o
 | 3 | **Conflito de certificado:** o Caddy ocupa as portas 80 e 443, então o ACME do Stalwart não conseguiria validar. | O Caddy emite um certificado único e o `sincronizar_certificado.sh` repassa ao Stalwart, com recarga via HUP. |
 | 4 | **Imagem e caminhos antigos:** `stalwartlabs/mail-server:latest` e `/opt/stalwart-mail` são da série 0.x. A série 1.x usa outra imagem e outras pastas, e a documentação desaconselha a tag `latest`. | `stalwartlabs/stalwart:v1`, com `/etc/stalwart` e `/var/lib/stalwart`; `caddy:2`. |
 | 5 | **Senha inicial:** `grep password` nos logs não encontra o bloco de bootstrap da 1.x. | `grep -A8 'bootstrap mode'`. |
-| 6 | **SnappyMail com TLS quebrado:** `stalwart:993` não bate com o nome do certificado. | Alias de rede com o FQDN; o SnappyMail usa `mail-stalwart.origemdigital.com.br`. |
+| 6 | **SnappyMail com TLS quebrado:** `stalwart:993` não bate com o nome do certificado. | Alias de rede com o FQDN; o SnappyMail usa `mail.g2telecom.com.br`. |
 | 7 | **`/?admin` do SnappyMail público.** | Bloqueado no Caddy fora da subnet admin. |
 | 8 | **UFW e firewalld instalados juntos** (conflitam). | Só firewalld. |
 | 9 | **Backup "a quente"** do banco embutido, com risco de arquivo corrompido. Além disso, o `atualizar.sh` seguia mesmo com o backup falhando. | O Stalwart para durante o `tar`; a atualização aborta se o backup falhar. |

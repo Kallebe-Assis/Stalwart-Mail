@@ -4,9 +4,9 @@
 set -euo pipefail
 
 # === VARIÁVEIS DO PROJETO ===
-MAIL_HOST="mail-stalwart.origemdigital.com.br"    # FQDN do servidor (webmail, MX, PTR, certificado)
-MAIL_DOMAIN="origemdigital.com.br"           # Domínio dos endereços de e-mail
-ACME_EMAIL="postmaster@origemdigital.com.br" # Avisos do Let's Encrypt
+MAIL_HOST="mail.g2telecom.com.br"    # FQDN do servidor (webmail, MX, PTR, certificado)
+MAIL_DOMAIN="g2telecom.com.br"           # Domínio dos endereços de e-mail
+ACME_EMAIL="postmaster@g2telecom.com.br" # Avisos do Let's Encrypt
 ADMIN_SUBNET="45.235.84.0/22"                # Quem pode abrir SSH, Cockpit e painéis
 STALWART_TAG="v1"                            # Tag recomendada pela Stalwart; para fixar, use a versão exata (ex.: v1.3.1) conferida no Docker Hub
 MAIL_DIR="/opt/mail"
